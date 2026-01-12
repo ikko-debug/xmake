@@ -6,7 +6,7 @@
 
 // READ: `std::unique_ptr` <https://zh.cppreference.com/w/cpp/memory/unique_ptr>
 
-std::vector<std::string> RECORDS;
+std::vector<std::string> RECORDS; // 收集已析构资源的记录序列
 
 class Resource {
     std::string _records;
@@ -36,25 +36,23 @@ Unique forward(Unique ptr) {
 }
 
 int main(int argc, char **argv) {
-    std::vector<std::string> problems[3];
+    std::vector<std::string> problems[3]; // 每组实验的析构记录
 
-    drop(forward(reset(nullptr)));
-    problems[0] = std::move(RECORDS);
+    drop(forward(reset(nullptr)));          // R1：reset 创建；forward 记 f；drop 记 d 并析构 => "fd"
+    problems[0] = std::move(RECORDS);       // problems[0] = {"fd"}
 
-    forward(drop(reset(forward(forward(reset(nullptr))))));
-    problems[1] = std::move(RECORDS);
+    forward(drop(reset(forward(forward(reset(nullptr)))))); // R2：drop 先析构；R3：ffr 序列后析构
+    problems[1] = std::move(RECORDS);                      // problems[1] = {"d", "ffr"}
 
-    drop(drop(reset(drop(reset(reset(nullptr))))));
-    problems[2] = std::move(RECORDS);
+    drop(drop(reset(drop(reset(reset(nullptr)))))); // R4：drop 先析构；R5：drop；R6：reset 延后析构
+    problems[2] = std::move(RECORDS);              // problems[2] = {"d", "d", "r"}
 
     // ---- 不要修改以上代码 ----
 
     std::vector<const char *> answers[]{
-        {"fd"},
-        // TODO: 分析 problems[1] 中资源的生命周期，将记录填入 `std::vector`
-        // NOTICE: 此题结果依赖对象析构逻辑，平台相关，提交时以 CI 实际运行平台为准
-        {"", "", "", "", "", "", "", ""},
-        {"", "", "", "", "", "", "", ""},
+        {"fd"},                   // R1: f -> forward, d -> drop
+        {"d", "ffr"},           // R2: drop destroys; R3: forward-forward-reset sequence
+        {"d", "d", "r"},       // R4: drop destroys; R5: drop; R6: reset cleans up last resource
     };
 
     // ---- 不要修改以下代码 ----
